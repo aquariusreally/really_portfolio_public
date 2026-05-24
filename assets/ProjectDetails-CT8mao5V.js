@@ -1,0 +1,1 @@
+import{j as e,P as o}from"./index-DrvvkjD5.js";function s(){return e.jsx("div",{className:"fullpage",style:{scrollSnapType:"none",overflowY:"auto"},children:e.jsx("section",{className:"fp-section",style:{minHeight:"100dvh",height:"auto",scrollSnapAlign:"none"},children:e.jsx(o,{active:!0,currentView:"projects",archiveMode:!0})})})}export{s as default};
