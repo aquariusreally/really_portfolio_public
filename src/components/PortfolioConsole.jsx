@@ -76,7 +76,7 @@ export default function PortfolioConsole({ active, currentView, onSelectView, go
 
   const stageTitle = archiveMode ? 'Project Archive' : view.title;
   const stageDescription = archiveMode
-    ? 'All projects in the archive are listed here in the same project layout.'
+    ? 'All projects'
     : isMobile && view.id === 'experience'
       ? ''
       : isMobile && view.id === 'projects'
