@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { projectItems } from '../data/portfolioData.js';
-import { assetUrl } from '../utils/appPaths.js';
 
 function useIsMobile(query = '(max-width: 680px)') {
   const [isMobile, setIsMobile] = useState(() =>
@@ -14,12 +12,14 @@ function useIsMobile(query = '(max-width: 680px)') {
 
     const onChange = (e) => setIsMobile(e.matches);
 
+    // Support older browsers
     if (mql.addEventListener) {
       mql.addEventListener('change', onChange);
     } else {
       mql.addListener(onChange);
     }
 
+    // Ensure initial value is correct
     setIsMobile(mql.matches);
 
     return () => {
@@ -34,23 +34,50 @@ function useIsMobile(query = '(max-width: 680px)') {
   return isMobile;
 }
 
-function normalizeProjectImageSrc(src) {
-  return assetUrl(src);
-}
-
-function getProjectImages(project) {
-  const rawImages = Array.isArray(project?.images)
-    ? project.images
-    : typeof project?.image === 'string' && project.image.trim()
-      ? [project.image]
-      : [];
-
-  return rawImages.filter(Boolean).map(normalizeProjectImageSrc);
-}
-
-function getProjectSummary(project) {
-  return project?.description?.trim() || project?.meta || '';
-}
+const projects = [
+  {
+    title: 'Dog Gesture Computer Vision AI Project',
+    image: '/assets/project1_2.jpg',
+    description: 'Supervised Learning, Data labeling, Computer Vision, Recognition',
+    meta: 'Deep Learning • OpenCV',
+    /*links: [
+      { label: 'Live', href: '#' },
+      { label: 'GitHub', href: '#' }
+    ],*/
+    details: {
+      title: 'Dog Gesture Computer Vision AI Project',
+      description:
+        'Worked on an AI and Computer Vision project focused on Recognition. The AI can identify all kinds of quadrupeds and their current gestures (e.g., standing, sitting, etc.) This can help people train their pets and ensure their posture is correct, as well as prevent dogs from sitting in public areas where they might relieve themselves (e.g., hotel lobbies).',
+      images: [
+        './assets/project1_1.jpg',
+        './assets/project1_3.jpg'
+      ]
+    }
+  },
+  {
+    title: 'User Interface Design and Frontend Development Project',
+    image: '/assets/project2_1.jpg',
+    description: 'UI Design Project',
+    meta: 'React • Bootstrap Framework',
+    /*links: [
+      { label: 'Live', href: '#' },
+      { label: 'GitHub', href: '#' }
+    ],*/
+    details: {
+      title: 'User Interface Design and Frontend Development Project',
+      description:
+        'The project involved creating a webpage for a food-ordering service (similar to Foodpanda).\
+We are proud to have designed the webpage entirely by ourselves.\
+Below are some images of our UI, including the main page, food order page, and delivery progress page.\
+Note: All project details are fictional and are used solely to practice front-end development. Images were downloaded from free stock photo websites (https://www.pexels.com/).',
+      images: [
+        './assets/project2_2.jpg',
+        './assets/project2_3.jpg',
+        './assets/project2_4.jpg'
+      ]
+    }
+  },
+];
 
 export default function Projects({ active }) {
   const [openIndex, setOpenIndex] = useState(null);
@@ -60,12 +87,16 @@ export default function Projects({ active }) {
 
   const openProject = (i) => setOpenIndex(i);
   const closeModal = () => setOpenIndex(null);
+
+  // Navigate to “project_details.jsp” using React Router
   const goToAllProjects = () => {
-    navigate('/?page=archive');
+    navigate('/project_details/'); // was '/project_details.jsp'
   };
 
+  // Hide description on mobile
   const isMobile = useIsMobile('(max-width: 680px)');
 
+  // Block page-scrolling keys and focus modal
   useEffect(() => {
     if (openIndex === null) return;
 
@@ -87,6 +118,7 @@ export default function Projects({ active }) {
     };
   }, [openIndex]);
 
+  // Lock background scroll on the main scroller
   const scrollLockRef = useRef({ el: null, prevOverflow: '', prevPaddingRight: '' });
   useEffect(() => {
     if (openIndex === null) {
@@ -99,7 +131,9 @@ export default function Projects({ active }) {
       return;
     }
 
-    const scroller = document.querySelector('.fullpage') || document.documentElement;
+    const scroller =
+      document.querySelector('.fullpage') || document.documentElement;
+
     const prevOverflow = scroller.style.overflow;
     const prevPaddingRight = scroller.style.paddingRight;
 
@@ -120,6 +154,7 @@ export default function Projects({ active }) {
     };
   }, [openIndex]);
 
+  // Desktop: block wheel on backdrop (non-passive)
   useEffect(() => {
     if (openIndex === null) return;
     const backdropEl = backdropRef.current;
@@ -136,6 +171,7 @@ export default function Projects({ active }) {
     };
   }, [openIndex]);
 
+  // Mobile: document-level touch handling to prevent background scroll
   useEffect(() => {
     if (openIndex === null) return;
 
@@ -157,8 +193,10 @@ export default function Projects({ active }) {
       }
 
       const dy = e.touches[0].clientY - startY;
+
       const atTop = modalEl.scrollTop <= 0;
-      const atBottom = Math.ceil(modalEl.scrollTop + modalEl.clientHeight) >= modalEl.scrollHeight;
+      const atBottom =
+        Math.ceil(modalEl.scrollTop + modalEl.clientHeight) >= modalEl.scrollHeight;
 
       if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
         if (e.cancelable) e.preventDefault();
@@ -177,35 +215,34 @@ export default function Projects({ active }) {
     };
   }, [openIndex]);
 
-  const current = openIndex !== null ? projectItems[openIndex] : null;
-  const images = getProjectImages(current);
+  const current = openIndex !== null ? projects[openIndex] : null;
+  const images = current?.details?.images || [];
   const imgCount = images.length;
   const modalSize = imgCount <= 1 ? 'size-s' : imgCount === 2 ? 'size-m' : 'size-l';
-  const cols = Math.min(Math.max(imgCount, 1), 3);
+  const cols = Math.min(Math.max(imgCount, 1), 3); // 1..3 columns
 
   return (
     <div className="section section-projects">
       <div className="section-content">
         <h2 className={`section-title ${active ? 'in' : ''}`}>Projects</h2>
 
+        {/* Scrollable wrapper around the grid */}
         <div className="projects-scroll">
           <div className="projects-grid">
-            {projectItems.map((p, i) => (
+            {projects.map((p, i) => (
               <article
-                key={p.id || p.title}
+                key={p.title}
                 className={`project ${active ? 'in' : ''}`}
                 style={{ transitionDelay: `${i * 60}ms` }}
               >
-                {getProjectImages(p)[0] && (
-                  <div className="project-media">
-                    <img
-                      src={getProjectImages(p)[0]}
-                      alt={`${p.title} preview`}
-                      loading="lazy"
-                      style={{ maxWidth: '300px', width: '100%', height: 'auto' }}
-                    />
-                  </div>
-                )}
+                <div className="project-media">
+                  <img
+                    src={p.image}
+                    alt={`${p.title} preview`}
+                    loading="lazy"
+                    style={{ maxWidth: '300px', width: '100%', height: 'auto' }}
+                  />
+                </div>
 
                 <div className="project-content">
                   <div>
@@ -213,7 +250,9 @@ export default function Projects({ active }) {
                     {p.meta && <div className="project-meta">{p.meta}</div>}
                   </div>
 
-                  {!isMobile && getProjectSummary(p) && <p className="project-desc">{getProjectSummary(p)}</p>}
+                  {!isMobile && (
+                    <p className="project-desc">{p.description}</p>
+                  )}
 
                   <div className="project-links">
                     {(p.links?.length || 0) > 0 &&
@@ -238,6 +277,7 @@ export default function Projects({ active }) {
             ))}
           </div>
 
+          {/* View More Projects button under the grid */}
           <div className="project-links" style={{ marginTop: 16 }}>
             <button className="btn" onClick={goToAllProjects}>
               View More Projects...
@@ -252,6 +292,7 @@ export default function Projects({ active }) {
           className="modal-backdrop"
           aria-hidden="false"
           onClick={closeModal}
+          // Important for mobile: tell UA not to start panning/zooming on backdrop
           style={{ touchAction: 'none' }}
         >
           <div
@@ -261,14 +302,16 @@ export default function Projects({ active }) {
             className={`modal-window ${modalSize}`}
             ref={modalRef}
             tabIndex={-1}
+            // Prevent scroll chaining out of the modal
             style={{ overscrollBehavior: 'contain' }}
             onClick={(e) => e.stopPropagation()}
+            // Don’t preventDefault on these to avoid passive warnings; just stop bubbling
             onWheel={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}
           >
             <header className="modal-header">
               <h3 id="project-modal-title" className="modal-title">
-                {current?.title}
+                {current?.details?.title || current?.title}
               </h3>
               <button
                 className="modal-close"
@@ -280,15 +323,26 @@ export default function Projects({ active }) {
             </header>
 
             <div className="modal-body">
-              <p className="project-desc">{current?.details}</p>
+              {current?.details?.description && (
+                <div className="modal-text">
+                  <p>{current.details.description}</p>
+                </div>
+              )}
 
-              {images.length > 0 && (
+              {imgCount > 0 && (
                 <div
-                  className="project-gallery"
-                  style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+                  className={`modal-images ${imgCount === 1 ? 'single' : ''}`}
+                  style={{ ['--cols']: cols }}
                 >
-                  {images.map((src, index) => (
-                    <img key={`${src}-${index}`} src={src} alt={`${current?.title} ${index + 1}`} />
+                  {images.map((src, idx) => (
+                    <div className="modal-image-wrap" key={src + idx}>
+                      <img
+                        src={src}
+                        alt={`${current?.title || 'Project'} detail ${idx + 1}`}
+                        loading="lazy"
+                        style={{ maxWidth: '400px', width: '100%', height: 'auto' }}
+                      />
+                    </div>
                   ))}
                 </div>
               )}

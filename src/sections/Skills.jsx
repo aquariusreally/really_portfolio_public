@@ -1,15 +1,17 @@
 import React from 'react';
 
 const skills = [
-  { name: 'JavaScript, TypeScript, React, Python', level: 90 },
-  { name: 'Java, Kotlin, Swift, Flutter, C#, C++', level: 84 },
-  { name: 'AWS, Google Cloud, Firebase, MongoDB Atlas', level: 86 },
-  { name: 'AI Engineering, Feature Engineering, ML, DL, Applied LLMs', level: 87 },
-  { name: 'SDLC, Scrum, Agile, Data Structures, Algorithms, Operating Systems', level: 85 }
+  { name: 'Web Frontend (ReactJS, Vite, Javascript)', level: 90 },
+  { name: 'TypeScript', level: 80 },
+  { name: 'Mobile App Dev (Flutter, Kotlin)', level: 85 },
+  { name: 'Cloud Computing', level: 80 },
+  { name: 'AI', level: 80 },
+  { name: 'Software Engineering and Scrum Planning', level: 80 }
 ];
 
 export default function Skills({ active }) {
   return (
+    
     <div className="section section-skills">
       <div className="section-content">
         <h2 className={`section-title ${active ? 'in' : ''}`}>Skills</h2>

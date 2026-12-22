@@ -3,13 +3,25 @@ import React from 'react';
 export default function Education({ active }) {
   const items = [
     {
-      title: 'Bachelor of Engineering in Computer Science',
-      org: 'The University of Hong Kong (HKU)',
-      years: '~2027 (Expected)',
+      title: 'Bachelor in Computer Science',
+      org: 'University of Hong Kong (HKU)',
+      years: 'Class of 2026',
       detailTitle: '',
-      details1: 'Current undergraduate degree in computer science',
-      details2: 'Focus areas include software engineering, AI, cloud computing, databases, and operating systems',
-    }
+      details1: 'Data Science, Machine Learning, Applied Deep Learning',
+      details2: 'Web Development, Mobile App Development, Database and Cloud Computing',
+    },
+    {
+      title: 'High School Studies and HKEAA Applied Learning in Game Design',
+      org: 'Hong Kong Institute of Information Technology',
+      years: '',
+      details1: 'Attained with Distinction (I)',
+      details2: 'Basic Principle in Game Development'
+    },{
+      title: 'Online Courses',
+      org: 'NVIDIA Deep Learning Institute (DLI)',
+      years: 'Ongoing',
+      details1: ''
+    },
   ];
 
   return (
@@ -30,7 +42,13 @@ export default function Education({ active }) {
                 <div className="detailTitle">{item.detailTitle}</div>
                 <div className="details1">{item.details1}</div>
                 <div className="details2">{item.details2}</div>
+                
+                {/*<p>{item.details}</p>
+                <p>{item.details2}</p>*/}
+              
+              
               </div>
+
             </li>
           ))}
         </ul>
