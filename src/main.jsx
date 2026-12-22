@@ -38,7 +38,8 @@ function Header(){
   const [open,setOpen] = useState(false)
   return <header onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
     <a className="logo" href="#surface" aria-label="Chan Tsz Kin home" onClick={()=>setOpen(false)}>
-      <svg viewBox="0 0 52 36" width="47" fill="currentColor" aria-hidden="true"><path d="M0 33 19 2l7 12-4 7-3-6L8 33zm17 0L34 5l18 28H31l4-7h5l-6-9-9 16z"/></svg>CTK
+      <svg viewBox="0 0 52 36" width="47" fill="currentColor" aria-hidden="true"><path d="M0 33 19 2l7 12-4 7-3-6L8 33zm17 0L34 5l18 28H31l4-7h5l-6-9-9 16z"/></svg> 
+      {/* Text Here */}Chan Tsz Kin's Portfolio
     </a>
     <button aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}</button>
     <nav id="nav" className={open?'open':''} onClick={()=>setOpen(false)}>
