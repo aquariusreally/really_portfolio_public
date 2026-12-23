@@ -34,6 +34,14 @@ function bubbleSprite() {
 function animate(canvas) {
   const c = canvas.getContext('2d')
   const surface = document.getElementById('surface')
+  const illustrated = document.documentElement.dataset.iceberg === 'simple'
+  // Trace the exposed ice in iceberg-simple.png's original coordinates.
+  const ridge = new Path2D(
+    'M585 580 L629 501 651 484 773 447 824 343 869 330 899 279 '+
+    '988 217 1036 214 1106 166 1155 54 1220 116 1354 169 1483 152 1585 205 V580 Z'
+  )
+  const star = new Path2D('M0 -1 Q.05 -.08 .75 0 Q.05 .08 0 1 Q-.05 .08 -.75 0 Q-.05 -.08 0 -1Z')
+  let ice, shine = 0, entered = 0, lit = false, spotX = 0, spotY = 0
   const sprite = bubbleSprite()
   let ascent = null
   const controls = new AbortController()
@@ -44,6 +52,7 @@ function animate(canvas) {
     if(!event.isPrimary) return
     interaction.pointer = {
       x:event.clientX, y:event.clientY,
+      overControl:!!event.target.closest?.('a,button,header,.sections'),
       until:event.pointerType === 'mouse' ? Infinity : performance.now()/1000 + 1.25
     }
   }
@@ -82,14 +91,25 @@ function animate(canvas) {
   }))
 
   function resize() {
-    w = innerWidth
-    h = innerHeight
+    // The fixed canvas excludes the browser scrollbar, unlike innerWidth.
+    w = canvas.clientWidth
+    h = canvas.clientHeight
     const scale = Math.min(devicePixelRatio, 1.5)
     canvas.width = Math.round(w * scale)
     canvas.height = Math.round(h * scale)
-    c.setTransform(scale, 0, 0, scale, 0, 0)
+    c.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0)
     // Match the waterline in each responsive crop of the iceberg.
     const portrait = matchMedia('(max-width:760px),(max-aspect-ratio:4/5)').matches
+    if(illustrated) {
+      const boxH = surface.offsetHeight*(portrait ? .77 : 1.12)
+      const imageH = boxH*.98 - (portrait ? 0 : 48)
+      const imageW = portrait ? imageH*1585/992 : surface.offsetWidth
+      ice = {
+        x:(surface.offsetWidth-imageW)*.74, y:portrait ? 0 : (boxH-imageH)*.532,
+        sx:imageW/1585, sy:imageH/992, offset:portrait ? surface.offsetHeight*.29 : 0,
+        ox:surface.offsetWidth*.65, oy:boxH*(portrait ? .627 : .626)
+      }
+    }
     waterY = surface.offsetHeight * (portrait ? .773 : .701)
     surface.style.removeProperty('--zoom')
     surface.style.setProperty('--horizon', portrait ? '62.7%' : '62.6%')
@@ -98,6 +118,63 @@ function animate(canvas) {
     glints = Array.from({length: Math.ceil(w / 4)}, () =>
       [random(0,w), random(-.053, .001) * surface.offsetHeight, random(2,22), random(0,tau)])
     bubbles.length = 0
+  }
+
+  function shineOnIce(t,dt,y,lift,zoom) {
+    const p = interaction.pointer
+    if(!ice || y>waterY || ascent) {
+      lit=false
+      shine=0
+      return
+    }
+    if(!p && !shine) return
+    // Match the hero's zoom and crop before hit testing or painting.
+    const x0=ice.ox*(1-zoom)+ice.x*zoom
+    const y0=ice.offset-y-lift+ice.oy*(1-zoom)+ice.y*zoom
+    const sx=ice.sx*zoom, sy=ice.sy*zoom
+    c.save()
+    c.translate(x0,y0)
+    c.scale(sx,sy)
+    const hit=p && !p.overControl && c.isPointInPath(ridge,p.x*c.canvas.width/w,p.y*c.canvas.height/h)
+    if(hit) {
+      if(!lit) entered=t
+      spotX=(p.x-x0)/sx
+      spotY=(p.y-y0)/sy
+    }
+    lit=!!hit
+    shine+=((hit?1:0)-shine)*(1-Math.exp(-dt*(hit?12:5)))
+    if(shine<.005) {shine=0;c.restore();return}
+    c.clip(ridge)
+    c.globalCompositeOperation='screen'
+    c.globalAlpha=shine
+    const light=c.createRadialGradient(spotX,spotY,0,spotX,spotY,280)
+    light.addColorStop(0,'#ecffff9c')
+    light.addColorStop(.46,'#89efff4a')
+    light.addColorStop(1,'#6edfff00')
+    c.fillStyle=light
+    c.fillRect(580,50,1010,535)
+    const age=t-entered
+    const x=spotX-420+850*(age%2.5)
+    const band=c.createLinearGradient(x-100,spotY-50,x+100,spotY+50)
+    band.addColorStop(0,'#ffffff00')
+    band.addColorStop(.5,'#ffffff60')
+    band.addColorStop(1,'#ffffff00')
+    c.fillStyle=band
+    c.fillRect(580,50,1010,535)
+    c.globalCompositeOperation='source-over'
+    c.fillStyle='#fff'
+    c.shadowColor='#148ddf'
+    c.shadowBlur=5
+    for(let i=0;i<4;i++) {
+      const phase=i*2.4
+      const r=2+13*(.5+.5*Math.sin(4*age+phase))**3
+      c.save()
+      c.translate(spotX+Math.cos(phase)*(42+16*i),spotY+Math.sin(phase)*(42+12*i))
+      c.scale(r,r)
+      c.fill(star)
+      c.restore()
+    }
+    c.restore()
   }
 
   // Perspective rows of ripples recede toward the underside of the surface.
@@ -285,6 +362,8 @@ function animate(canvas) {
     }
 
     c.clearRect(0,0,w,h)
+    if(ascent || interaction.pointer?.until < t) clearPointer()
+    shineOnIce(t,dt,y,lift,1+dive*.48)
     c.save()
     if (top > 0) {
       c.fillStyle = '#ecffff'
@@ -341,7 +420,6 @@ function animate(canvas) {
       c.fill()
     }
     c.globalCompositeOperation = 'source-over'
-    if(ascent || interaction.pointer?.until < t) clearPointer()
     marineLife(c,w,h,t,depth,interaction,dt)
     drawSurge(t, surge, surface.offsetHeight-y)
     for (let i=bubbles.length-1; i>=0; i--) {
